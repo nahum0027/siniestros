@@ -70,6 +70,13 @@ input:focus,select,textarea:focus{outline:none}
 input:focus,textarea:focus{border-color:var(--pri-2);box-shadow:0 0 0 3px var(--pri-soft)}
 input:disabled{background:#eef1f4;color:var(--muted);border-style:dashed}
 .fila{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.ubic-btns{display:flex;gap:8px;margin:0 0 8px}
+.ubic-btns .btn{flex:1}
+.ubic-btns #btnUbicQuitar{flex:0 0 auto}
+.ubic-info{font-size:13px;color:var(--muted);margin:6px 0 0}
+.ubic-info.ok{color:var(--ok);font-weight:600}
+.ubic-info.err{color:var(--bad);font-weight:600}
+.ubic-link{display:block;margin:8px 0 0;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--pri-soft);font-weight:700;font-size:14px;text-decoration:none;word-break:break-all}
 .fila3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}
 @media (max-width:380px){.fila3{grid-template-columns:1fr 1fr}}
 .ayuda{font-size:13px;color:var(--muted);margin:-6px 0 12px}
@@ -150,6 +157,16 @@ footer .btn{flex:1;max-width:340px}
       </div>
       <div class="campo"><label class="req">Lugar del hecho (calle y entre calles)</label><input type="text" name="lugar"></div>
       <div class="campo"><label>Colonia, fraccionamiento o comunidad</label><input type="text" name="colonia"></div>
+      <div class="campo ubic">
+        <span class="etq">Ubicación (Google Maps)</span>
+        <input type="hidden" name="ubicacion_lat"><input type="hidden" name="ubicacion_lng">
+        <div class="ubic-btns">
+          <button type="button" class="btn" id="btnGps">📍 Usar mi ubicación</button>
+          <button type="button" class="btn sec oculto" id="btnUbicQuitar">Quitar</button>
+        </div>
+        <p class="ubic-info" id="ubicInfo">Estando en el lugar del hecho, toca «Usar mi ubicación» para generar el enlace de Google Maps.</p>
+        <a id="ubicLink" class="ubic-link oculto" target="_blank" rel="noopener"></a>
+      </div>
     </fieldset>
     <fieldset><legend>Competencia y aseguradora</legend>
       <div class="campo"><span class="etq">Competencia</span>
@@ -941,7 +958,7 @@ async function procesarCola() {
 }
 function mostrarResultado(r) {
   // se vuelven a enlazar los campos con la captura nueva
-  $$("#f [name]").forEach(el => delete el.dataset.ok); pintarLesionados(); pintarAnexos(); enlazar();
+  $$("#f [name]").forEach(el => delete el.dataset.ok); pintarLesionados(); pintarAnexos(); enlazar(); pintarUbicacion();
   $$("canvas[data-firma]").forEach(cv => dibujarImagen(cv, null, false)); dibujarImagen(cvC, null, true);
   pintarFotos();
   $("#vistaRevision").classList.add("oculto");
@@ -986,7 +1003,46 @@ if (EDITAR) {
   const av = $("#avisoEdicion"); av.classList.remove("oculto");
   av.innerHTML = `<span>Editando <b>${esc(CFG.folio)}</b>. Los cambios quedan en el historial con tu nombre.</span>`;
 }
-pintarLesionados(); pintarAnexos(); enlazar(); ir(S.paso || 0); pintarCola(); red(); pintarFotos();
+// ---------- ubicación del hecho (GPS del celular -> enlace de Google Maps) ----------
+function linkGoogle(lat, lng) { return `https://www.google.com/maps?q=${lat},${lng}`; }
+function ponerUbicacion(lat, lng, precision) {
+  lat = Math.round(lat * 1e6) / 1e6; lng = Math.round(lng * 1e6) / 1e6;
+  S.ubicacion_lat = String(lat); S.ubicacion_lng = String(lng);
+  $('[name="ubicacion_lat"]').value = S.ubicacion_lat; $('[name="ubicacion_lng"]').value = S.ubicacion_lng;
+  guardar(); pintarUbicacion(precision);
+}
+function pintarUbicacion(precision) {
+  const lat = parseFloat(S.ubicacion_lat), lng = parseFloat(S.ubicacion_lng), hay = !isNaN(lat) && !isNaN(lng);
+  const info = $("#ubicInfo"), link = $("#ubicLink");
+  $("#btnUbicQuitar").classList.toggle("oculto", !hay);
+  link.classList.toggle("oculto", !hay);
+  if (hay) {
+    link.href = linkGoogle(lat, lng); link.textContent = "📍 " + link.href + " ↗";
+    info.className = "ubic-info ok";
+    info.textContent = `Ubicación marcada: ${lat.toFixed(6)}, ${lng.toFixed(6)}` + (precision ? ` (precisión ±${Math.round(precision)} m)` : "");
+  } else {
+    info.className = "ubic-info";
+    info.textContent = "Estando en el lugar del hecho, toca «Usar mi ubicación» para generar el enlace de Google Maps.";
+  }
+}
+$("#btnGps").onclick = () => {
+  const info = $("#ubicInfo");
+  if (!navigator.geolocation) { info.className = "ubic-info err"; info.textContent = "Este dispositivo no permite obtener la ubicación."; return; }
+  info.className = "ubic-info"; info.textContent = "Buscando tu ubicación…";
+  navigator.geolocation.getCurrentPosition(
+    p => ponerUbicacion(p.coords.latitude, p.coords.longitude, p.coords.accuracy),
+    err => { info.className = "ubic-info err";
+             info.textContent = err.code === 1 ? "No diste permiso de ubicación. Actívalo en la configuración del navegador e intenta de nuevo."
+                                               : "No se pudo obtener la ubicación. Revisa que el GPS esté encendido e intenta de nuevo al aire libre."; },
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+};
+$("#btnUbicQuitar").onclick = () => {
+  S.ubicacion_lat = ""; S.ubicacion_lng = "";
+  $('[name="ubicacion_lat"]').value = ""; $('[name="ubicacion_lng"]').value = "";
+  guardar(); pintarUbicacion();
+};
+
+pintarLesionados(); pintarAnexos(); enlazar(); ir(S.paso || 0); pintarCola(); red(); pintarFotos(); pintarUbicacion();
 if (!EDITAR && "serviceWorker" in navigator && isSecureContext) navigator.serviceWorker.register("/sw.js").catch(() => {});
 })();
 </script>

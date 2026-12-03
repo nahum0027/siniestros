@@ -69,7 +69,7 @@ def lista_danos(j):
 
 # Nombres legibles para el historial
 ETIQUETAS = {
-    "fecha": "Fecha", "hora": "Hora", "ruta": "Ruta", "economico": "No. económico", "lugar": "Lugar del hecho",
+    "fecha": "Fecha", "hora": "Hora", "ruta": "Ruta", "economico": "No. económico", "lugar": "Lugar del hecho", "ubicacion_lat": "Ubicación (latitud)", "ubicacion_lng": "Ubicación (longitud)",
     "colonia": "Colonia", "competencia": "Competencia", "competencia_otro": "Competencia (otro)",
     "reporte_aseguradora": "Reporte de aseguradora", "agente_nombre": "Agente de siniestros",
     "perito_nombre": "Perito HTT", "causal": "Causal", "causal_otro": "Causal (otros)", "colision": "Tipo de colisión", "responsable": "Responsable",
@@ -99,6 +99,16 @@ CAMPOS_PARTICIPE = {
     "liberada": "Unidad liberada", "liberada_destino": "Unidad liberada · destino",
     "trasladado_a": "Trasladado a", "disposicion": "A disposición de",
 }
+def link_mapa(d):
+    """Liga a Google Maps con la ubicación marcada en el formulario ('' si no se marcó)."""
+    lat, lng = str(d.get("ubicacion_lat") or "").strip(), str(d.get("ubicacion_lng") or "").strip()
+    try:
+        float(lat), float(lng)
+    except ValueError:
+        return ""
+    return f"https://www.google.com/maps?q={lat},{lng}"
+
+
 def texto_pase(valor):
     """Pase médico del lesionado (Sí/No; los reportes viejos traen el folio en texto libre)."""
     v = str(valor or "").strip()
@@ -403,7 +413,7 @@ def resumen_secciones(s):
         (f"SINIESTRO {s.folio}", [("Fecha y hora", f"{fecha} {d.get('hora') or ''}".strip()),
                                   ("Ruta / económico", f"{v(d.get('ruta'))} / {v(d.get('economico'))}"),
                                   ("Competencia", comp), ("Reporte aseguradora", v(d.get("reporte_aseguradora"))),
-                                  ("Lugar", lugar)]),
+                                  ("Lugar", lugar)] + ([("Ubicación", link_mapa(d))] if link_mapa(d) else [])),
         ("PARTÍCIPE A · EJECUTIVO(A)", [
             ("Nombre", v(a.get("nombre"))), ("No. empleado", v(a.get("no_empleado"))), ("Teléfono", v(a.get("telefono"))),
             ("Edad / sexo", f"{v(a.get('edad'))} / {v(a.get('sexo'))}"),
@@ -494,6 +504,7 @@ def enviar_correo(siniestro, request=None):
         f"Fecha y hora: {d.get('fecha', '')} {d.get('hora', '')}",
         f"Ruta / económico: {d.get('ruta', '')} / {d.get('economico', '')}",
         f"Lugar: {d.get('lugar', '')}",
+        *([f"Ubicación: {link_mapa(d)}"] if link_mapa(d) else []),
         f"Ejecutivo(a): {(d.get('a') or {}).get('nombre', '')}",
         f"¿Se activa seguro HDI?: {({'SI': 'Sí', 'NO': 'No'}).get(d.get('seguro_hdi'), 'sin capturar')}",
         f"Capturó: {capturo}",

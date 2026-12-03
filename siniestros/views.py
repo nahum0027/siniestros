@@ -221,6 +221,7 @@ def detalle(request, folio):
     return render(request, "siniestros/detalle.html", {
         "s": s, "d": s.datos, "imagenes": imagenes, "fotos": sv.fotos_para_mostrar(s),
         "danos": [n.capitalize() for n in sv.lista_danos(s.datos)],
+        "mapa": sv.link_mapa(s.datos),
         "resumen": sv.resumen_secciones(s),
         # el rol Consulta solo ve el reporte como quedó, sin el historial de correcciones
         "cambios": s.cambios.exclude(tipo=Cambio.Tipo.DESCARGA).select_related("usuario")

@@ -120,7 +120,7 @@ dd.vacio-c{color:#a3b0ba;font-weight:400}
       <div><dt>Ruta / económico</dt><dd>{{ d.ruta|default:"—" }} / {{ d.economico|default:"—" }}</dd></div>
       <div><dt>Competencia</dt><dd>{{ d.competencia|default:"—" }}{% if d.competencia_otro %} ({{ d.competencia_otro }}){% endif %}</dd></div>
       <div><dt>Reporte aseguradora</dt><dd>{{ d.reporte_aseguradora|default:"—" }}</dd></div>
-      <div class="ancho"><dt>Lugar</dt><dd>{{ d.lugar|default:"—" }}{% if d.colonia %} · {{ d.colonia }}{% endif %}</dd></div>
+      <div class="ancho"><dt>Lugar</dt><dd>{{ d.lugar|default:"—" }}{% if d.colonia %} · {{ d.colonia }}{% endif %}{% if mapa %}<br><a href="{{ mapa }}" target="_blank" rel="noopener">📍 Ver ubicación en Google Maps ↗</a>{% endif %}</dd></div>
     </dl></section>
 
     <section class="card"><h2>Partícipe A · Ejecutivo(a)</h2><dl>
